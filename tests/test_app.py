@@ -166,3 +166,31 @@ def test_delete_forms_carry_csrf_and_work(client, db_path):
         form = re.search(rf'action="{url}".*?name="csrf_token" value="(\w*)"', client.get(page).get_data(as_text=True), re.S)
         assert client.post(url, data={"csrf_token": form.group(1)}).status_code == 302
     assert counts(db_path) == [1, 0, 0]
+
+
+def test_chart_and_dynamics_from_db(client):
+    mid = add_manager(client, "Анна")
+    post(client, "/plans", month="2026-03", manager_id=mid, amount="100")
+    post(client, "/plans", month="2026-04", manager_id=mid, amount="200")
+    post(client, "/sales", sale_date="2026-03-02", manager_id=mid, amount="50", note="x")
+    post(client, "/sales", sale_date="2026-04-02", manager_id=mid, amount="300", note="x")
+    page = client.get("/control?month=2026-04&date=2026-04-30").get_data(as_text=True)
+    assert 'class="bar plan" style="width: 66.67%"' in page and 'class="bar fact" style="width: 100.0%"' in page
+    dyn = control_text(client, "2026-04", "2026-04-30").split("Динамика выполнения")[1]
+    assert "2026-03 2026-04" in dyn and "2026-02" not in dyn
+    assert "Анна 50,00 % 150,00 %" in dyn
+    assert page.count("Динамика выполнения") == 1 and "<title>Контроль выполнения —" in page
+
+
+def test_dynamics_missing_zero_and_future_plans(client):
+    a, b, z = (add_manager(client, n) for n in ("Анна", "Борис", "Зоя"))
+    for month in ("2026-04", "2026-05"):
+        post(client, "/plans", month=month, manager_id=a, amount="100")
+    post(client, "/plans", month="2026-04", manager_id=z, amount="0")
+    for mid in (a, b, z):
+        post(client, "/sales", sale_date="2026-04-02", manager_id=mid, amount="50", note="x")
+    page = client.get("/control?month=2026-04&date=2026-04-30").get_data(as_text=True)
+    assert page.count('class="bar plan"') == 2 and page.count('class="bar fact"') == 3  # у Бориса плана нет
+    dyn = control_text(client, "2026-05", "2026-04-30").split("Динамика выполнения")[1]
+    assert "2026-05" not in dyn  # месяц ещё не начался
+    assert "Анна 50,00 % Борис нет плана Зоя план 0 — % не определён Итого (план > 0) 50,00 %" in dyn

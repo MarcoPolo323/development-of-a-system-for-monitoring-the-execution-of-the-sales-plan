@@ -39,3 +39,8 @@ def test_parse_money(text, kop):
 def test_parse_money_rejects(text):
     with pytest.raises(ValueError):
         calc.parse_money(text)
+
+
+def test_months_back_crosses_year():
+    assert calc.months_back("2026-02", 3) == ["2025-12", "2026-01", "2026-02"]
+    assert calc.months_back("0001-01", 3) == ["0001-01"]

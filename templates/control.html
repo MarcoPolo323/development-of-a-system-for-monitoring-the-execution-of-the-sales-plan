@@ -44,7 +44,39 @@
 <p><strong>Исключены из общего процента:</strong>
   {% for r in excluded %}{{ r.name }} ({{ row_status(r) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
 {% endif %}
+
+<h2>План и факт по менеджерам, ₽</h2>
+<div class="chart" role="img" aria-label="Диаграмма план/факт по менеджерам">
+  <div class="legend"><span class="sw plan"></span> план <span class="sw fact"></span> факт; справа суммы: факт / план</div>
+  {% for r in rows %}
+  <div class="chart-row">
+    <div class="chart-name">{{ r.name }}</div>
+    <div class="chart-bars">
+      {% if r.plan is not none %}<div class="bar plan" style="width: {{ ((r.plan or 0) * 100 / chart_max)|round(2) }}%" title="План: {{ r.plan|money }}"></div>{% endif %}
+      <div class="bar fact" style="width: {{ (r.fact * 100 / chart_max)|round(2) }}%" title="Факт: {{ r.fact|money }}"></div>
+    </div>
+    <div class="chart-val num">{{ r.fact|money }} / {{ r.plan|money }}</div>
+  </div>
+  {% endfor %}
+</div>
 {% else %}
 <p class="empty">Нет данных за {{ month }}: нет активных менеджеров, планов и продаж.</p>
 {% endif %}
+
+<h2>Динамика выполнения по месяцам, %</h2>
+{% if dynamics.months %}
+<p class="muted">Последние 6 месяцев по выбранный включительно, факт на дату анализа. Месяцы без планов и продаж и ещё не начавшиеся скрыты; «—» — у менеджера в этом месяце нет ни плана, ни продаж.</p>
+<div class="scroll"><table>
+  <thead><tr><th>Менеджер</th>{% for m in dynamics.months %}<th class="num">{{ m }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for name, by_month in dynamics.cells.items() %}
+    <tr><td>{{ name }}</td>
+      {% for m in dynamics.months %}{% set r = by_month.get(m) %}
+      <td class="num">{% if not r %}—{% elif r.percent is not none %}{{ r.percent|pct }}{% else %}<span class="muted">{{ row_status(r) }}</span>{% endif %}</td>
+      {% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th>Итого (план &gt; 0)</th>{% for m in dynamics.months %}<th class="num">{{ dynamics.totals[m]|pct }}</th>{% endfor %}</tr></tfoot>
+</table></div>
+{% else %}<p class="empty">Нет планов и продаж за последние 6 месяцев.</p>{% endif %}
 {% endblock %}
