@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} — Контроль плана продаж</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <strong>Контроль плана продаж</strong> <span class="muted">(учебные данные)</span>
+  <nav>
+    <a href="{{ url_for('plans') }}" {% if request.endpoint == 'plans' %}class="active"{% endif %}>Планы</a>
+    <a href="{{ url_for('sales') }}" {% if request.endpoint == 'sales' %}class="active"{% endif %}>Продажи</a>
+    <a href="{{ url_for('control') }}" {% if request.endpoint == 'control' %}class="active"{% endif %}>Контроль выполнения</a>
+  </nav>
+</header>
+<main>
+  {% for msg in get_flashed_messages() %}<p class="flash">{{ msg }}</p>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% from "_macros.html" import err, delete_button %}
+{% block title %}Планы{% endblock %}
+{% block content %}
+<h1>Планы</h1>
+
+<section class="card">
+  <h2>{% if form.id %}Изменить план{% else %}Задать месячный план{% endif %}</h2>
+  <form method="post" action="{{ url_for('save_plan') }}" class="grid" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if form.id %}<input type="hidden" name="id" value="{{ form.id }}">{% endif %}
+    <label>Месяц (ГГГГ-ММ) *
+      <input type="month" name="month" value="{{ form.month }}" required>
+      {{ err(errors, 'month') }}</label>
+    <label>Менеджер *
+      <select name="manager_id" required>
+        <option value="">— выберите —</option>
+        {% for m in managers if m.active or form.manager_id == m.id|string %}
+        <option value="{{ m.id }}" {% if form.manager_id == m.id|string %}selected{% endif %}>{{ m.name }}</option>
+        {% endfor %}
+      </select>
+      {{ err(errors, 'manager_id') }}</label>
+    <label>Сумма плана, ₽ *
+      <input name="amount" inputmode="decimal" value="{{ form.amount }}" placeholder="100000,00" required>
+      {{ err(errors, 'amount') }}</label>
+    <div><button>Сохранить</button>
+      {% if form.id %}<a href="{{ url_for('plans') }}">Отмена</a>{% endif %}</div>
+  </form>
+  <p class="muted">План уникален для пары «месяц + менеджер». План 0 допустим: процент выполнения для него не определён.</p>
+</section>
+
+<section>
+  <form method="get" class="filter">
+    <label>Показать месяц <input type="month" name="month" value="{{ filter_month }}"></label>
+    <button>Показать</button> <a href="{{ url_for('plans') }}">Все месяцы</a>
+  </form>
+  {% if plans %}
+  <div class="scroll"><table>
+    <thead><tr><th>Месяц</th><th>Менеджер</th><th class="num">План, ₽</th><th></th></tr></thead>
+    <tbody>
+    {% for p in plans %}
+      <tr><td>{{ p.month }}</td><td>{{ p.name }}</td><td class="num">{{ p.amount_kop|money }}</td>
+        <td class="actions"><a href="{{ url_for('plans', edit=p.id) }}">Изменить</a>
+          {{ delete_button(url_for('delete_plan', pid=p.id)) }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">Планов пока нет. Задайте первый план в форме выше.</p>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Менеджеры</h2>
+  <form method="post" action="{{ url_for('add_manager') }}" class="grid" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Имя *
+      <input name="name" value="{{ mgr_form.name }}" maxlength="100" required>
+      {{ err(mgr_errors, 'name') }}</label>
+    <div><button>Добавить менеджера</button></div>
+  </form>
+  {% if managers %}
+  <div class="scroll"><table>
+    <thead><tr><th>Имя</th><th>Активность</th><th></th></tr></thead>
+    <tbody>
+    {% for m in managers %}
+      <tr><td>{{ m.name }}</td><td>{{ 'активен' if m.active else 'неактивен' }}</td>
+        <td><form method="post" action="{{ url_for('toggle_manager', mid=m.id) }}" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="secondary">{{ 'Сделать неактивным' if m.active else 'Сделать активным' }}</button></form></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}<p class="empty">Менеджеров пока нет. Добавьте первого.</p>{% endif %}
+</section>
+{% endblock %}
