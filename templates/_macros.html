@@ -1,0 +1,8 @@
+{% macro err(errors, field) %}{% if errors.get(field) %}<span class="error" id="{{ field }}-err">{{ errors[field] }}</span>{% endif %}{% endmacro %}
+{% macro delete_button(action, extra={}) %}
+<form method="post" action="{{ action }}" class="inline" onsubmit="return confirm('Удалить запись? Действие нельзя отменить.')">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% for k, v in extra.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <button class="danger">Удалить</button>
+</form>
+{% endmacro %}

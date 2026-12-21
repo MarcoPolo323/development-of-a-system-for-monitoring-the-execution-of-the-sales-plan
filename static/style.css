@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, sans-serif; color: #1d2330; background: #f5f6f8; }
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: .75rem 1.5rem; background: #1f3a5f; color: #fff; }
+header nav { display: flex; gap: .25rem; margin-left: auto; }
+header a { color: #dfe8f5; text-decoration: none; padding: .35rem .7rem; border-radius: 4px; }
+header a.active, header a:hover { background: #2f5689; color: #fff; }
+header .muted { color: #aab9cf; }
+main { max-width: 1200px; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 0; }
+.card { background: #fff; border: 1px solid #dde1e7; border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; align-items: end; }
+label { display: flex; flex-direction: column; gap: .25rem; font-weight: 500; }
+input, select, button { font: inherit; padding: .4rem .5rem; border: 1px solid #b9c0cc; border-radius: 4px; }
+button { background: #1f3a5f; color: #fff; border-color: #1f3a5f; cursor: pointer; }
+button.secondary { background: #fff; color: #1f3a5f; }
+button.danger { background: #fff; color: #b42318; border-color: #e3a29c; }
+.filter { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin: 1rem 0; }
+.inline { display: inline; }
+.actions { white-space: nowrap; }
+.error { color: #b42318; font-weight: 400; font-size: .9rem; }
+.flash { background: #e7f4ea; border: 1px solid #b7dcc0; padding: .5rem .75rem; border-radius: 4px; }
+.muted { color: #667085; font-weight: 400; }
+.empty { padding: 1rem; background: #fff; border: 1px dashed #c5cbd5; border-radius: 6px; color: #667085; }
+.scroll { overflow-x: auto; background: #fff; border: 1px solid #dde1e7; border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; min-width: 640px; }
+th, td { padding: .45rem .6rem; border-bottom: 1px solid #eceff3; text-align: left; vertical-align: middle; }
+thead th { background: #eef1f5; font-size: .9rem; }
+tfoot th { background: #f7f8fa; }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.neg { color: #b42318; }
+tr.excluded td { background: #fbf8ef; }

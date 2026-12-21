@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import err, delete_button %}
+{% block title %}Продажи{% endblock %}
+{% block content %}
+<h1>Продажи</h1>
+
+<section class="card">
+  <h2>Ввести продажу</h2>
+  {% if managers %}
+  <form method="post" action="{{ url_for('add_sale') }}" class="grid" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Дата *
+      <input type="date" name="sale_date" value="{{ form.sale_date }}" required>
+      {{ err(errors, 'sale_date') }}</label>
+    <label>Менеджер *
+      <select name="manager_id" required>
+        <option value="">— выберите —</option>
+        {% for m in managers %}
+        <option value="{{ m.id }}" {% if form.manager_id == m.id|string %}selected{% endif %}>{{ m.name }}</option>
+        {% endfor %}
+      </select>
+      {{ err(errors, 'manager_id') }}</label>
+    <label>Сумма, ₽ *
+      <input name="amount" inputmode="decimal" value="{{ form.amount }}" placeholder="15000,00" required>
+      {{ err(errors, 'amount') }}</label>
+    <label>Примечание *
+      <input name="note" value="{{ form.note }}" maxlength="500" required>
+      {{ err(errors, 'note') }}</label>
+    <div><button>Добавить</button></div>
+  </form>
+  {% else %}<p class="empty">Нет активных менеджеров. Добавьте менеджера на странице <a href="{{ url_for('plans') }}">«Планы»</a>.</p>{% endif %}
+</section>
+
+<section>
+  <form method="get" class="filter">
+    <label>Месяц <input type="month" name="month" value="{{ filter_month }}"></label>
+    <button>Фильтровать</button> <a href="{{ url_for('sales') }}">Все месяцы</a>
+    {% if filter_error %}<span class="error">{{ filter_error }}</span>{% endif %}
+  </form>
+  {% if sales %}
+  <div class="scroll"><table>
+    <thead><tr><th>Дата</th><th>Менеджер</th><th class="num">Сумма, ₽</th><th>Примечание</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sales %}
+      <tr><td>{{ s.sale_date }}</td><td>{{ s.name }}</td><td class="num">{{ s.amount_kop|money }}</td><td>{{ s.note }}</td>
+        <td>{{ delete_button(url_for('delete_sale', sid=s.id), {'month': filter_month}) }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th colspan="2">Итого ({{ sales|length }} шт.)</th><th class="num">{{ total|money }}</th><th colspan="2"></th></tr></tfoot>
+  </table></div>
+  {% else %}<p class="empty">Продаж {% if filter_month %}за {{ filter_month }} {% endif %}нет.</p>{% endif %}
+</section>
+{% endblock %}

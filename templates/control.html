@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import err %}
+{% block title %}Контроль выполнения{% endblock %}
+{% block content %}
+<h1>Контроль выполнения плана</h1>
+
+<form method="get" class="filter" novalidate>
+  <label>Месяц * <input type="month" name="month" value="{{ month }}" required> {{ err(errors, 'month') }}</label>
+  <label>Дата анализа * <input type="date" name="date" value="{{ analysis_date.isoformat() }}" required> {{ err(errors, 'date') }}</label>
+  <button>Показать</button>
+  <a href="{{ url_for('export_csv', month=month, date=analysis_date.isoformat()) }}">Экспорт план/факт (CSV)</a>
+</form>
+
+<p class="muted">
+  {% if future %}Месяц ещё не начался на дату анализа: факт не учитывается, прогноз отсутствует.
+  {% else %}Учтены продажи с {{ month }}-01 по {{ cutoff.isoformat() }} включительно.{% endif %}
+  Прогноз = факт / прошедшие календарные дни × дней в месяце; для завершённого месяца прогноз = факт.
+</p>
+
+{% if rows %}
+<div class="scroll"><table>
+  <thead><tr><th>Рейтинг</th><th>Менеджер</th><th class="num">План, ₽</th><th class="num">Факт, ₽</th>
+    <th class="num">Отклонение (факт − план), ₽</th><th class="num">Выполнение, %</th><th class="num">Прогноз на месяц, ₽</th><th>Статус</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr {% if r.percent is none %}class="excluded"{% endif %}>
+      <td>{{ r.rank or '—' }}</td>
+      <td>{{ r.name }}{% if not r.active %} <span class="muted">(неактивен)</span>{% endif %}</td>
+      <td class="num">{{ r.plan|money }}</td>
+      <td class="num">{{ r.fact|money }}</td>
+      <td class="num {% if r.deviation is not none and r.deviation < 0 %}neg{% endif %}">{{ r.deviation|money }}</td>
+      <td class="num">{{ r.percent|pct }}</td>
+      <td class="num">{{ r.forecast|money }}</td>
+      <td>{{ row_status(r) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th></th><th>Итого (менеджеры с планом &gt; 0)</th>
+    <th class="num">{{ total.plan|money }}</th><th class="num">{{ total.fact|money }}</th>
+    <th class="num">{{ total.deviation|money }}</th><th class="num">{{ total.percent|pct }}</th>
+    <th class="num">{{ total.forecast|money }}</th><th></th></tr></tfoot>
+</table></div>
+{% if excluded %}
+<p><strong>Исключены из общего процента:</strong>
+  {% for r in excluded %}{{ r.name }} ({{ row_status(r) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+{% else %}
+<p class="empty">Нет данных за {{ month }}: нет активных менеджеров, планов и продаж.</p>
+{% endif %}
+{% endblock %}
