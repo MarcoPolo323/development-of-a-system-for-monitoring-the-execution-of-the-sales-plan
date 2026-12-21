@@ -50,6 +50,18 @@ def month_bounds(month):
     return date(y, m, 1), date(y, m, calendar.monthrange(y, m)[1])
 
 
+def months_back(month, n):
+    """n месяцев по month включительно, по возрастанию: months_back('2026-02', 3) -> ['2025-12', '2026-01', '2026-02']."""
+    y, m = map(int, month.split("-"))
+    out = []
+    for _ in range(n):
+        if y < 1:  # date не поддерживает год 0
+            break
+        out.append(f"{y:04d}-{m:02d}")
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    return out[::-1]
+
+
 def percent(fact_kop, plan_kop):
     """Процент выполнения; None, если плана нет или он 0 (не определён)."""
     if not plan_kop:

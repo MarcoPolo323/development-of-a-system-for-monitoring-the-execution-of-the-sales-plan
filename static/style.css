@@ -29,3 +29,13 @@ tfoot th { background: #f7f8fa; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .neg { color: #b42318; }
 tr.excluded td { background: #fbf8ef; }
+.chart { background: #fff; border: 1px solid #dde1e7; border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem; }
+.chart-row { display: grid; grid-template-columns: 12rem 1fr 14rem; gap: .75rem; align-items: center; padding: .3rem 0; }
+.chart-bars { display: flex; flex-direction: column; gap: 3px; }
+.bar { height: 10px; border-radius: 2px; min-width: 1px; }
+.bar.plan, .sw.plan { background: #b9c6d8; }
+.bar.fact, .sw.fact { background: #1f3a5f; }
+.legend { font-size: .9rem; color: #667085; margin-bottom: .5rem; }
+.sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; vertical-align: middle; margin-left: .5rem; }
+.chart-val { font-size: .85rem; color: #667085; }
+@media (max-width: 700px) { .chart-row { grid-template-columns: 1fr; gap: .2rem; } }

@@ -112,6 +112,21 @@ def load_report(month, analysis_date):
     return calc.build_report([tuple(m) for m in managers], plans, facts, month, analysis_date)
 
 
+def load_dynamics(month, analysis_date, n=6):
+    """Сверх ТЗ: выполнение по последним n месяцам (до выбранного), только начавшиеся месяцы с планами или продажами."""
+    months, totals, cells = [], {}, {}
+    for m in calc.months_back(min(month, analysis_date.strftime("%Y-%m")), n):
+        rows, total, _ = load_report(m, analysis_date)
+        if not any(r["plan"] is not None or r["fact"] for r in rows):
+            continue
+        months.append(m)
+        totals[m] = total["percent"]
+        for r in rows:
+            if r["plan"] is not None or r["fact"]:
+                cells.setdefault(r["name"], {})[m] = r
+    return {"months": months, "totals": totals, "cells": dict(sorted(cells.items()))}
+
+
 def report_params():
     """Месяц и дата анализа из запроса; ошибки возвращаются словарём."""
     errors = {}
@@ -313,9 +328,11 @@ def register_routes(app):
         month, analysis_date, errors = report_params()
         rows, total, excluded = load_report(month, analysis_date)
         start, end = calc.month_bounds(month)
+        chart_max = max([r["fact"] for r in rows] + [r["plan"] or 0 for r in rows], default=0) or 1
         return render_template("control.html", month=month, analysis_date=analysis_date,
                                cutoff=min(analysis_date, end), future=analysis_date < start,
-                               rows=rows, total=total, excluded=excluded,
+                               rows=rows, total=total, excluded=excluded, chart_max=chart_max,
+                               dynamics=load_dynamics(month, analysis_date),
                                errors=errors), 400 if errors else 200
 
     @app.get("/control/export.csv")
