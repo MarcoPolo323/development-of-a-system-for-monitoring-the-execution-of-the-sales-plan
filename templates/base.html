@@ -7,16 +7,28 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-<header>
-  <strong>Контроль плана продаж</strong> <span class="muted">(учебные данные)</span>
+<header class="sidebar">
+  <a class="brand" href="{{ url_for('control') }}">Контроль плана продаж</a>
   <nav>
-    <a href="{{ url_for('plans') }}" {% if request.endpoint == 'plans' %}class="active"{% endif %}>Планы</a>
-    <a href="{{ url_for('sales') }}" {% if request.endpoint == 'sales' %}class="active"{% endif %}>Продажи</a>
-    <a href="{{ url_for('control') }}" {% if request.endpoint == 'control' %}class="active"{% endif %}>Контроль выполнения</a>
+    {% for endpoint, label, icon in [
+      ('control', 'Контроль выполнения', 'M4 20V11M10 20V4M16 20v-6M21 20H3'),
+      ('plans', 'Планы', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z'),
+      ('sales', 'Продажи', 'M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9.5 8h5M9.5 12h5')] %}
+    <a href="{{ url_for(endpoint) }}" {% if request.path.startswith(url_for(endpoint)) %}class="active" aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>{{ label }}</a>
+    {% endfor %}
   </nav>
+  {% if not request.path.startswith(url_for('sales')) %}
+  <div class="promo sheen">
+    <strong>Новая продажа</strong>
+    <p>Внесите сумму, и факт менеджера обновится</p>
+    <a href="{{ url_for('sales') }}">Внести</a>
+  </div>
+  {% endif %}
+  <p class="muted note">Учебные данные</p>
 </header>
 <main>
-  {% for msg in get_flashed_messages() %}<p class="flash">{{ msg }}</p>{% endfor %}
+  {% for msg in get_flashed_messages() %}<p class="flash" role="status">{{ msg }}</p>{% endfor %}
   {% block content %}{% endblock %}
 </main>
 </body>

@@ -175,7 +175,7 @@ def test_chart_and_dynamics_from_db(client):
     post(client, "/sales", sale_date="2026-03-02", manager_id=mid, amount="50", note="x")
     post(client, "/sales", sale_date="2026-04-02", manager_id=mid, amount="300", note="x")
     page = client.get("/control?month=2026-04&date=2026-04-30").get_data(as_text=True)
-    assert 'class="bar plan" style="width: 66.67%"' in page and 'class="bar fact" style="width: 100.0%"' in page
+    assert 'class="bar plan" style="height: 66.67%"' in page and 'class="bar fact" style="height: 100.0%"' in page
     dyn = control_text(client, "2026-04", "2026-04-30").split("Динамика выполнения")[1]
     assert "2026-03 2026-04" in dyn and "2026-02" not in dyn
     assert "Анна 50,00 % 150,00 %" in dyn
@@ -194,3 +194,20 @@ def test_dynamics_missing_zero_and_future_plans(client):
     dyn = control_text(client, "2026-05", "2026-04-30").split("Динамика выполнения")[1]
     assert "2026-05" not in dyn  # месяц ещё не начался
     assert "Анна 50,00 % Борис нет плана Зоя план 0 — % не определён Итого (план > 0) 50,00 %" in dyn
+
+
+def test_calendar_strip_and_month_links(client):
+    add_manager(client, "Анна")
+    page = html.unescape(client.get("/control?month=2026-02&date=2026-02-27").get_data(as_text=True))
+    days = re.findall(r'class="day[^"]*" href="/control\?month=2026-02&date=([\d-]+)"', page)
+    assert days == [f"2026-02-{d}" for d in range(22, 29)]
+    assert re.search(r'class="day current" href="[^"]*date=2026-02-27"', page)
+    assert "month=2026-01&date=2026-02-27" in page and "month=2026-03&date=2026-02-27" in page
+    # дата анализа вне месяца: в полоске ничего не выбрано
+    assert "day current" not in client.get("/control?month=2026-02&date=2026-04-01").get_data(as_text=True)
+
+
+@pytest.mark.parametrize("month", ["0001-01", "9999-12"])
+def test_control_at_calendar_limits(client, month):
+    add_manager(client, "Анна")
+    assert client.get(f"/control?month={month}&date={month}-15").status_code == 200

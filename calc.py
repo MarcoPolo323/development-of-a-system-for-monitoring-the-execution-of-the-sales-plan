@@ -1,9 +1,12 @@
 """Чистые расчёты и разбор ввода. Деньги — целые копейки, коэффициенты — Decimal."""
 import calendar
+import itertools
 import re
 from datetime import date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+MONTHS_RU = ("Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль",
+             "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь")
 MAX_KOP = 99_999_999_999_999  # 999 999 999 999,99 ₽
 
 
@@ -60,6 +63,22 @@ def months_back(month, n):
         out.append(f"{y:04d}-{m:02d}")
         y, m = (y - 1, 12) if m == 1 else (y, m - 1)
     return out[::-1]
+
+
+def fmt_month(month):
+    """'2026-12' -> 'Декабрь 2026'."""
+    y, m = month.split("-")
+    return f"{MONTHS_RU[int(m) - 1]} {y}"
+
+
+def axis_ticks(max_kop):
+    """Круглые деления шкалы графика от 0 до значения не меньше max_kop (шаг 1/2/5·10^k рублей, до 5 интервалов)."""
+    step = 100
+    for mult in itertools.cycle((2, 2.5, 2)):
+        if step * 5 >= max_kop:
+            break
+        step = int(step * mult)
+    return [step * i for i in range(max(1, -(-max_kop // step)) + 1)]
 
 
 def percent(fact_kop, plan_kop):
