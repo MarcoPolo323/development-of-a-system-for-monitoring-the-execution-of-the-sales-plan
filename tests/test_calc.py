@@ -44,3 +44,10 @@ def test_parse_money_rejects(text):
 def test_months_back_crosses_year():
     assert calc.months_back("2026-02", 3) == ["2025-12", "2026-01", "2026-02"]
     assert calc.months_back("0001-01", 3) == ["0001-01"]
+
+
+@pytest.mark.parametrize("max_kop, top, count", [
+    (0, 100, 2), (100, 100, 2), (30_000, 30_000, 4), (8_000_000, 8_000_000, 5), (7_096_400, 8_000_000, 5)])
+def test_axis_ticks(max_kop, top, count):
+    ticks = calc.axis_ticks(max_kop)
+    assert ticks[0] == 0 and ticks[-1] == top and len(ticks) == count

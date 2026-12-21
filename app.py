@@ -5,7 +5,7 @@ import io
 import os
 import secrets
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 
 import click
@@ -36,6 +36,7 @@ def create_app(test_config=None):
 
     app.jinja_env.filters["money"] = calc.fmt_money
     app.jinja_env.filters["pct"] = calc.fmt_percent
+    app.jinja_env.filters["month_ru"] = calc.fmt_month
     app.teardown_appcontext(close_db)
     with app.app_context():
         init_db()
@@ -115,7 +116,7 @@ def load_report(month, analysis_date):
 def load_dynamics(month, analysis_date, n=6):
     """Сверх ТЗ: выполнение по последним n месяцам (до выбранного), только начавшиеся месяцы с планами или продажами."""
     months, totals, cells = [], {}, {}
-    for m in calc.months_back(min(month, analysis_date.strftime("%Y-%m")), n):
+    for m in calc.months_back(min(month, analysis_date.isoformat()[:7]), n):
         rows, total, _ = load_report(m, analysis_date)
         if not any(r["plan"] is not None or r["fact"] for r in rows):
             continue
@@ -125,6 +126,16 @@ def load_dynamics(month, analysis_date, n=6):
             if r["plan"] is not None or r["fact"]:
                 cells.setdefault(r["name"], {})[m] = r
     return {"months": months, "totals": totals, "cells": dict(sorted(cells.items()))}
+
+
+def calendar_strip(month, analysis_date):
+    """Неделя вокруг даты анализа внутри выбранного месяца и даты для стрелок «неделя назад/вперёд»."""
+    start, end = calc.month_bounds(month)
+    anchor = min(max(analysis_date, start), end)
+    first = max(1, min(anchor.day - 3, end.day - 6))
+    return {"days": [start.replace(day=first + i) for i in range(7)],
+            "back": start.replace(day=max(1, anchor.day - 7)),
+            "forward": start.replace(day=min(end.day, anchor.day + 7))}
 
 
 def report_params():
@@ -138,7 +149,7 @@ def report_params():
             analysis_date = calc.parse_date(raw_date)
         except ValueError as e:
             errors["date"] = str(e)
-    month = analysis_date.strftime("%Y-%m")
+    month = analysis_date.isoformat()[:7]
     if raw_month:
         try:
             month = calc.parse_month(raw_month)
@@ -328,10 +339,14 @@ def register_routes(app):
         month, analysis_date, errors = report_params()
         rows, total, excluded = load_report(month, analysis_date)
         start, end = calc.month_bounds(month)
-        chart_max = max([r["fact"] for r in rows] + [r["plan"] or 0 for r in rows], default=0) or 1
+        ticks = calc.axis_ticks(max([r["fact"] for r in rows] + [r["plan"] or 0 for r in rows], default=0))
+        nearby = [*calc.months_back(month, 2)]
+        if end < date.max:
+            nearby.append((end + timedelta(days=1)).isoformat()[:7])
         return render_template("control.html", month=month, analysis_date=analysis_date,
                                cutoff=min(analysis_date, end), future=analysis_date < start,
-                               rows=rows, total=total, excluded=excluded, chart_max=chart_max,
+                               rows=rows, total=total, excluded=excluded, ticks=ticks,
+                               nearby=nearby, month_end=end.isoformat(), strip=calendar_strip(month, analysis_date),
                                dynamics=load_dynamics(month, analysis_date),
                                errors=errors), 400 if errors else 200
 

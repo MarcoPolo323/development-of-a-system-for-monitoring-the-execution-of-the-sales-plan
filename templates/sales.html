@@ -31,10 +31,11 @@
   {% else %}<p class="empty">Нет активных менеджеров. Добавьте менеджера на странице <a href="{{ url_for('plans') }}">«Планы»</a>.</p>{% endif %}
 </section>
 
-<section>
+<section class="card flush">
+  <div class="card-head"><h2>Список продаж</h2></div>
   <form method="get" class="filter">
     <label>Месяц <input type="month" name="month" value="{{ filter_month }}"></label>
-    <button>Фильтровать</button> <a href="{{ url_for('sales') }}">Все месяцы</a>
+    <button>Фильтровать</button> <a class="pill" href="{{ url_for('sales') }}">Все месяцы</a>
     {% if filter_error %}<span class="error">{{ filter_error }}</span>{% endif %}
   </form>
   {% if sales %}

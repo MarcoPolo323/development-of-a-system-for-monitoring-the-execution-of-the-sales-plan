@@ -1,37 +1,98 @@
 {% extends "base.html" %}
 {% from "_macros.html" import err %}
 {% block title %}Контроль выполнения{% endblock %}
+{% macro tone(kop) %}{% if kop is not none and kop < 0 %}neg{% elif kop %}pos{% endif %}{% endmacro %}
 {% block content %}
-<h1>Контроль выполнения плана</h1>
+{% set iso = analysis_date.isoformat() %}
+<div class="title-row">
+  <h1>Контроль выполнения плана</h1>
+  <a class="pill" href="{{ url_for('export_csv', month=month, date=iso) }}">Экспорт план/факт (CSV)</a>
+</div>
 
-<form method="get" class="filter" novalidate>
-  <label>Месяц * <input type="month" name="month" value="{{ month }}" required> {{ err(errors, 'month') }}</label>
-  <label>Дата анализа * <input type="date" name="date" value="{{ analysis_date.isoformat() }}" required> {{ err(errors, 'date') }}</label>
-  <button>Показать</button>
-  <a href="{{ url_for('export_csv', month=month, date=analysis_date.isoformat()) }}">Экспорт план/факт (CSV)</a>
-</form>
-
-<p class="muted">
-  {% if future %}Месяц ещё не начался на дату анализа: факт не учитывается, прогноз отсутствует.
-  {% else %}Учтены продажи с {{ month }}-01 по {{ cutoff.isoformat() }} включительно.{% endif %}
-  Прогноз = факт / прошедшие календарные дни × дней в месяце; для завершённого месяца прогноз = факт.
-</p>
+<div class="toolbar">
+  <nav class="pills" aria-label="Соседние месяцы">
+    {% for m in nearby|unique %}
+    <a class="pill {% if m == month %}current{% endif %}" {% if m == month %}aria-current="true"{% endif %} href="{{ url_for('control', month=m, date=iso) }}">{{ m|month_ru }}</a>
+    {% endfor %}
+  </nav>
+  <form method="get" class="filter" novalidate>
+    <label>Месяц * <input type="month" name="month" value="{{ month }}" required> {{ err(errors, 'month') }}</label>
+    <label>Дата анализа * <input type="date" name="date" value="{{ iso }}" required> {{ err(errors, 'date') }}</label>
+    <button>Показать</button>
+  </form>
+</div>
 
 {% if rows %}
-<div class="scroll"><table>
+<section class="kpis" aria-label="Итоги по менеджерам с планом больше нуля">
+  <div class="kpi sheen"><span>Факт, ₽</span><strong>{{ total.fact|money }}</strong><small>{% if future %}месяц ещё не начался{% else %}менеджеры с планом, по {{ cutoff.isoformat() }}{% endif %}</small></div>
+  <div class="kpi"><span>План, ₽</span><strong>{{ total.plan|money }}</strong><small>менеджеров с планом: {{ rows|length - excluded|length }}</small></div>
+  <div class="kpi"><span>Отклонение, ₽</span><strong class="{{ tone(total.deviation) }}">{{ total.deviation|money }}</strong><small>факт − план</small></div>
+  <div class="kpi"><span>Прогноз на месяц, ₽</span><strong>{{ total.forecast|money }}</strong><small>{% if future %}месяц ещё не начался{% elif cutoff < analysis_date or cutoff.isoformat() == month_end %}месяц завершён, равен факту{% else %}по среднему дневному темпу{% endif %}</small></div>
+</section>
+
+<div class="split">
+  <section class="card">
+    <div class="card-head"><h2>План и факт по менеджерам, ₽</h2>
+      <div class="legend"><span class="sw plan"></span>план <span class="sw fact"></span>факт</div></div>
+    <div class="chart" role="group" aria-label="График план/факт. Выберите менеджера, чтобы увидеть его показатели">
+      <div class="axis" aria-hidden="true">{% for t in ticks|reverse %}<span>{{ (t|money)[:-3] }}</span>{% endfor %}</div>
+      <div class="plot">
+        {% for r in rows %}
+        <button type="button" class="col" aria-pressed="false" data-row="m{{ r.manager_id }}"
+          data-name="{{ r.name }}" data-ring="{{ [r.percent or 0, 100]|min|round(2) }}" data-percent="{{ r.percent|pct }}"
+          data-deviation="{{ r.deviation|money }}" data-forecast="{{ r.forecast|money }}" data-status="{{ row_status(r) }}"
+          aria-label="{{ r.name }}: план {{ r.plan|money }}, факт {{ r.fact|money }}">
+          <span class="bars">
+            {% if r.plan is not none %}<span class="bar plan" style="height: {{ (r.plan * 100 / ticks[-1])|round(2) }}%"></span>{% endif %}
+            <span class="bar fact" style="height: {{ (r.fact * 100 / ticks[-1])|round(2) }}%"></span>
+          </span>
+          <span class="col-name">{{ r.name }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="card side">
+    <div class="strip-head">
+      <a class="round" href="{{ url_for('control', month=month, date=strip.back.isoformat()) }}" aria-label="Дата анализа на неделю раньше">‹</a>
+      <h2>{{ month|month_ru }}</h2>
+      <a class="round" href="{{ url_for('control', month=month, date=strip.forward.isoformat()) }}" aria-label="Дата анализа на неделю позже">›</a>
+    </div>
+    <nav class="strip" aria-label="Дата анализа">
+      {% for d in strip.days %}
+      <a class="day{% if d == analysis_date %} current{% endif %}" href="{{ url_for('control', month=month, date=d.isoformat()) }}" {% if d == analysis_date %}aria-current="date"{% endif %}><span>{{ ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'][d.weekday()] }}</span><b>{{ d.day }}</b></a>
+      {% endfor %}
+    </nav>
+    <div class="detail" id="detail" aria-live="polite" data-name="Все менеджеры с планом" data-ring="{{ [total.percent or 0, 100]|min|round(2) }}"
+      data-percent="{{ total.percent|pct }}" data-deviation="{{ total.deviation|money }}" data-forecast="{{ total.forecast|money }}" data-status="">
+      <div class="detail-text">
+        <strong data-f="name">Все менеджеры с планом</strong>
+        <span>Отклонение <b data-f="deviation">{{ total.deviation|money }}</b></span>
+        <span>Прогноз <b data-f="forecast">{{ total.forecast|money }}</b></span>
+        <span class="muted" data-f="status"></span>
+      </div>
+      <div class="ring" style="--p: {{ [total.percent or 0, 100]|min|round(2) }}"><b data-f="percent">{{ total.percent|pct }}</b></div>
+    </div>
+  </section>
+</div>
+
+<section class="card flush">
+  <div class="card-head"><h2>Рейтинг менеджеров</h2></div>
+  <div class="scroll"><table>
   <thead><tr><th>Рейтинг</th><th>Менеджер</th><th class="num">План, ₽</th><th class="num">Факт, ₽</th>
-    <th class="num">Отклонение (факт − план), ₽</th><th class="num">Выполнение, %</th><th class="num">Прогноз на месяц, ₽</th><th>Статус</th></tr></thead>
+    <th class="num">Отклонение, ₽</th><th class="num">Выполнение, %</th><th class="num">Прогноз, ₽</th><th>Статус</th></tr></thead>
   <tbody>
   {% for r in rows %}
-    <tr {% if r.percent is none %}class="excluded"{% endif %}>
+    <tr id="m{{ r.manager_id }}">
       <td>{{ r.rank or '—' }}</td>
       <td>{{ r.name }}{% if not r.active %} <span class="muted">(неактивен)</span>{% endif %}</td>
       <td class="num">{{ r.plan|money }}</td>
       <td class="num">{{ r.fact|money }}</td>
-      <td class="num {% if r.deviation is not none and r.deviation < 0 %}neg{% endif %}">{{ r.deviation|money }}</td>
+      <td class="num {{ tone(r.deviation) }}">{{ r.deviation|money }}</td>
       <td class="num">{{ r.percent|pct }}</td>
       <td class="num">{{ r.forecast|money }}</td>
-      <td>{{ row_status(r) }}</td>
+      <td>{% if row_status(r) %}<span class="tag">{{ row_status(r) }}</span>{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>
@@ -39,33 +100,26 @@
     <th class="num">{{ total.plan|money }}</th><th class="num">{{ total.fact|money }}</th>
     <th class="num">{{ total.deviation|money }}</th><th class="num">{{ total.percent|pct }}</th>
     <th class="num">{{ total.forecast|money }}</th><th></th></tr></tfoot>
-</table></div>
-{% if excluded %}
-<p><strong>Исключены из общего процента:</strong>
-  {% for r in excluded %}{{ r.name }} ({{ row_status(r) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
-{% endif %}
-
-<h2>План и факт по менеджерам, ₽</h2>
-<div class="chart" role="img" aria-label="Диаграмма план/факт по менеджерам">
-  <div class="legend"><span class="sw plan"></span> план <span class="sw fact"></span> факт; справа суммы: факт / план</div>
-  {% for r in rows %}
-  <div class="chart-row">
-    <div class="chart-name">{{ r.name }}</div>
-    <div class="chart-bars">
-      {% if r.plan is not none %}<div class="bar plan" style="width: {{ ((r.plan or 0) * 100 / chart_max)|round(2) }}%" title="План: {{ r.plan|money }}"></div>{% endif %}
-      <div class="bar fact" style="width: {{ (r.fact * 100 / chart_max)|round(2) }}%" title="Факт: {{ r.fact|money }}"></div>
-    </div>
-    <div class="chart-val num">{{ r.fact|money }} / {{ r.plan|money }}</div>
+  </table></div>
+  <div class="card-foot">
+  {% if excluded %}
+  <p><strong>Исключены из общего процента:</strong>
+    {% for r in excluded %}{{ r.name }} ({{ row_status(r) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  <p class="muted">
+    {% if future %}Месяц ещё не начался на дату анализа: факт не учитывается, прогноз отсутствует.
+    {% else %}Учтены продажи с {{ month }}-01 по {{ cutoff.isoformat() }} включительно.{% endif %}
+    Прогноз = факт / прошедшие календарные дни × дней в месяце; для завершённого месяца прогноз = факт.
+  </p>
   </div>
-  {% endfor %}
-</div>
+</section>
 {% else %}
 <p class="empty">Нет данных за {{ month }}: нет активных менеджеров, планов и продаж.</p>
 {% endif %}
 
-<h2>Динамика выполнения по месяцам, %</h2>
+<section class="card flush">
+<div class="card-head"><h2>Динамика выполнения по месяцам, %</h2></div>
 {% if dynamics.months %}
-<p class="muted">Последние 6 месяцев по выбранный включительно, факт на дату анализа. Месяцы без планов и продаж и ещё не начавшиеся скрыты; «—» — у менеджера в этом месяце нет ни плана, ни продаж.</p>
 <div class="scroll"><table>
   <thead><tr><th>Менеджер</th>{% for m in dynamics.months %}<th class="num">{{ m }}</th>{% endfor %}</tr></thead>
   <tbody>
@@ -78,5 +132,8 @@
   </tbody>
   <tfoot><tr><th>Итого (план &gt; 0)</th>{% for m in dynamics.months %}<th class="num">{{ dynamics.totals[m]|pct }}</th>{% endfor %}</tr></tfoot>
 </table></div>
+<div class="card-foot"><p class="muted">Последние 6 месяцев по выбранный включительно, факт на дату анализа. Месяцы без планов и продаж и ещё не начавшиеся скрыты; «—» — у менеджера в этом месяце нет ни плана, ни продаж.</p></div>
 {% else %}<p class="empty">Нет планов и продаж за последние 6 месяцев.</p>{% endif %}
+</section>
+<script src="{{ url_for('static', filename='control.js') }}" defer></script>
 {% endblock %}

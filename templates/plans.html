@@ -24,15 +24,16 @@
       <input name="amount" inputmode="decimal" value="{{ form.amount }}" placeholder="100000,00" required>
       {{ err(errors, 'amount') }}</label>
     <div><button>Сохранить</button>
-      {% if form.id %}<a href="{{ url_for('plans') }}">Отмена</a>{% endif %}</div>
+      {% if form.id %}<a class="pill" href="{{ url_for('plans') }}">Отмена</a>{% endif %}</div>
   </form>
   <p class="muted">План уникален для пары «месяц + менеджер». План 0 допустим: процент выполнения для него не определён.</p>
 </section>
 
-<section>
+<section class="card flush">
+  <div class="card-head"><h2>Список планов</h2></div>
   <form method="get" class="filter">
     <label>Показать месяц <input type="month" name="month" value="{{ filter_month }}"></label>
-    <button>Показать</button> <a href="{{ url_for('plans') }}">Все месяцы</a>
+    <button>Показать</button> <a class="pill" href="{{ url_for('plans') }}">Все месяцы</a>
   </form>
   {% if plans %}
   <div class="scroll"><table>
@@ -40,7 +41,7 @@
     <tbody>
     {% for p in plans %}
       <tr><td>{{ p.month }}</td><td>{{ p.name }}</td><td class="num">{{ p.amount_kop|money }}</td>
-        <td class="actions"><a href="{{ url_for('plans', edit=p.id) }}">Изменить</a>
+        <td class="actions"><a class="pill" href="{{ url_for('plans', edit=p.id) }}">Изменить</a>
           {{ delete_button(url_for('delete_plan', pid=p.id)) }}</td></tr>
     {% endfor %}
     </tbody>
@@ -48,8 +49,8 @@
   {% else %}<p class="empty">Планов пока нет. Задайте первый план в форме выше.</p>{% endif %}
 </section>
 
-<section class="card">
-  <h2>Менеджеры</h2>
+<section class="card flush">
+  <div class="card-head"><h2>Менеджеры</h2></div>
   <form method="post" action="{{ url_for('add_manager') }}" class="grid" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label>Имя *
