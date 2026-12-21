@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "_macros.html" import err, delete_button %}
+{% from "_macros.html" import err, delete_button with context %}
 {% block title %}Продажи{% endblock %}
 {% block content %}
 <h1>Продажи</h1>
 
 <section class="card">
   <h2>Ввести продажу</h2>
-  {% if managers %}
+  {% if managers or errors %}
   <form method="post" action="{{ url_for('add_sale') }}" class="grid" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label>Дата *

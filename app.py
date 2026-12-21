@@ -11,6 +11,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import click
 from flask import (Flask, Response, abort, current_app, flash, g, redirect,
                    render_template, request, session, url_for)
+from flask.cli import with_appcontext
 
 import calc
 
@@ -389,6 +390,7 @@ def demo_sales():
 
 
 @click.command("seed-demo")
+@with_appcontext
 def seed_demo_command():
     """Загрузить учебные данные. Повторный запуск дублей не создаёт и ничего не удаляет."""
     db = get_db()
